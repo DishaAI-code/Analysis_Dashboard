@@ -1,0 +1,66 @@
+.agent-card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 20px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  text-decoration: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  position: relative;
+}
+
+.agent-card:hover {
+  border-color: #3b82f6;
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.1);
+}
+
+.agent-card-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.agent-card-icon {
+  font-size: 1.8em;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.agent-card-name {
+  font-size: 1em;
+  font-weight: 600;
+  color: #0f1419;
+  margin: 0 0 4px;
+}
+
+.agent-card-meta {
+  font-size: 0.85em;
+  color: #3b82f6;
+  margin: 0 0 2px;
+  font-weight: 500;
+}
+
+.agent-card-date {
+  font-size: 0.8em;
+  color: #9ca3af;
+  margin: 0;
+}
+
+.agent-card-delete {
+  background: none;
+  border: none;
+  color: #d1d5db;
+  cursor: pointer;
+  font-size: 0.9em;
+  padding: 4px 6px;
+  border-radius: 4px;
+  transition: color 0.15s, background 0.15s;
+  flex-shrink: 0;
+}
+
+.agent-card-delete:hover {
+  color: #dc2626;
+  background: #fee2e2;
+}
