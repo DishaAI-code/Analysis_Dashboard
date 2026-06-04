@@ -1,12 +1,12 @@
 .upload-form {
-  margin-bottom: 48px;
+  margin-bottom: 0;
 }
 
 .upload-box {
   background: white;
   border: 2px dashed #d1d5db;
   border-radius: 12px;
-  padding: 56px 24px;
+  padding: 20px 24px;
   text-align: center;
   transition: all 0.25s ease;
   cursor: pointer;
@@ -22,43 +22,43 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
+  gap: 8px;
 }
 
 .upload-icon {
-  font-size: 3.2em;
+  font-size: 2em;
 }
 
 .upload-box h2 {
   color: #0f1419;
   margin: 0;
-  font-size: 1.4em;
+  font-size: 1.1em;
   font-weight: 600;
 }
 
 .upload-box p {
   color: #6b7280;
   margin: 0;
-  font-size: 0.95em;
+  font-size: 0.9em;
   font-weight: 400;
 }
 
 .supported-formats {
   color: #9ca3af;
-  font-size: 0.85em !important;
+  font-size: 0.82em !important;
 }
 
 .browse-button {
   background: #3b82f6;
   color: white;
   border: none;
-  padding: 10px 28px;
+  padding: 7px 22px;
   border-radius: 6px;
-  font-size: 0.95em;
+  font-size: 0.9em;
   cursor: pointer;
   transition: all 0.2s ease;
   font-weight: 500;
-  margin-top: 8px;
+  margin-top: 4px;
 }
 
 .browse-button:hover:not(:disabled) {

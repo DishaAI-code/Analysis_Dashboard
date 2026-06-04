@@ -8,6 +8,8 @@ async function transcribeAudio(filePath) {
     formData.append("file", fs.createReadStream(filePath));
     formData.append("model", "whisper-1");
 
+    console.log("I am here");
+
     const response = await axios.post(
       "https://api.openai.com/v1/audio/transcriptions",
       formData,
@@ -18,6 +20,8 @@ async function transcribeAudio(filePath) {
         },
       },
     );
+
+    console.log(response);
 
     return response.data.text;
   } catch (error) {
@@ -86,4 +90,8 @@ function parseTranscriptToChat(transcript) {
   return messages;
 }
 
-module.exports = { transcribeAudio, structureTranscriptWithSpeakers, parseTranscriptToChat };
+module.exports = {
+  transcribeAudio,
+  structureTranscriptWithSpeakers,
+  parseTranscriptToChat,
+};
