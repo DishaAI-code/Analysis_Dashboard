@@ -323,6 +323,12 @@ function AgentDetail() {
           >
             Governance
           </button>
+          <button
+            className={`tab-btn ${activeTab === "kpi" ? "active" : ""}`}
+            onClick={() => setActiveTab("kpi")}
+          >
+            Agent KPIs
+          </button>
         </div>
 
         {activeTab === "test-cases" && (
@@ -335,6 +341,10 @@ function AgentDetail() {
 
         {activeTab === "governance" && (
           <GovernanceTab evaluations={evaluations} />
+        )}
+
+        {activeTab === "kpi" && (
+          <AgentKpiTab evaluations={evaluations} agent={agent} />
         )}
 
         {activeTab === "analyzer" && (
@@ -537,6 +547,196 @@ function GovernanceTab({ evaluations }) {
           </div>
         );
       })}
+    </div>
+  );
+}
+
+function AgentKpiTab({ evaluations, agent }) {
+  if (evaluations.length === 0) {
+    return (
+      <p className="empty-hint">No evaluations yet. Upload a recording above to see KPIs.</p>
+    );
+  }
+
+  const totalEvals = evaluations.length;
+
+  // Overall test-case pass rate across all evaluations
+  const allTcResults = evaluations.flatMap((ev) => ev.results || []);
+  const tcPassed = allTcResults.filter((r) => r.passed).length;
+  const tcTotal = allTcResults.length;
+  const tcRate = tcTotal > 0 ? Math.round((tcPassed / tcTotal) * 100) : 0;
+
+  // Per-test-case aggregation
+  const tcMap = {};
+  evaluations.forEach((ev) => {
+    (ev.results || []).forEach((r) => {
+      if (!tcMap[r.testCaseId]) {
+        tcMap[r.testCaseId] = { description: r.description, passed: 0, total: 0 };
+      }
+      tcMap[r.testCaseId].total++;
+      if (r.passed) tcMap[r.testCaseId].passed++;
+    });
+  });
+
+  // Basic flow aggregation
+  const bfAllResults = evaluations.flatMap((ev) => ev.basicFlowResults || []);
+  const bfPassed = bfAllResults.filter((r) => r.passed).length;
+  const bfTotal = bfAllResults.length;
+  const bfRate = bfTotal > 0 ? Math.round((bfPassed / bfTotal) * 100) : null;
+  const bfEvalsCount = evaluations.filter((ev) => ev.basicFlowResults?.length > 0).length;
+
+  const bfStageMap = {};
+  evaluations.forEach((ev) => {
+    (ev.basicFlowResults || []).forEach((r) => {
+      if (!bfStageMap[r.id]) bfStageMap[r.id] = { passed: 0, total: 0 };
+      bfStageMap[r.id].total++;
+      if (r.passed) bfStageMap[r.id].passed++;
+    });
+  });
+
+  // Governance aggregation
+  const govAllRules = evaluations.flatMap((ev) =>
+    (ev.governanceResults || []).flatMap((cat) => cat.rules),
+  );
+  const govPassed = govAllRules.filter((r) => r.passed).length;
+  const govTotal = govAllRules.length;
+  const govRate = govTotal > 0 ? Math.round((govPassed / govTotal) * 100) : null;
+  const govEvalsCount = evaluations.filter((ev) => ev.governanceResults?.length > 0).length;
+
+  const govCatMap = {};
+  evaluations.forEach((ev) => {
+    (ev.governanceResults || []).forEach((cat) => {
+      if (!govCatMap[cat.categoryId]) govCatMap[cat.categoryId] = { passed: 0, total: 0 };
+      cat.rules.forEach((r) => {
+        govCatMap[cat.categoryId].total++;
+        if (r.passed) govCatMap[cat.categoryId].passed++;
+      });
+    });
+  });
+
+  function rateClass(pct) {
+    return pct >= 75 ? "kpi-good" : pct >= 50 ? "kpi-warn" : "kpi-bad";
+  }
+
+  function barClass(pct) {
+    return pct >= 75 ? "bar-good" : pct >= 50 ? "bar-warn" : "bar-bad";
+  }
+
+  return (
+    <div className="kpi-wrap">
+      <div className="kpi-cards">
+        <div className="kpi-card">
+          <div className="kpi-value kpi-neutral">{totalEvals}</div>
+          <div className="kpi-label">Total Evaluations</div>
+          <div className="kpi-sub">{agent.testCases.length} test cases</div>
+        </div>
+        <div className="kpi-card">
+          <div className={`kpi-value ${rateClass(tcRate)}`}>{tcRate}%</div>
+          <div className="kpi-label">Test Case Pass Rate</div>
+          <div className="kpi-sub">{tcPassed}/{tcTotal} across all evals</div>
+        </div>
+        <div className="kpi-card">
+          {bfRate !== null ? (
+            <>
+              <div className={`kpi-value ${rateClass(bfRate)}`}>{bfRate}%</div>
+              <div className="kpi-label">Basic Flow Score</div>
+              <div className="kpi-sub">{bfEvalsCount} eval{bfEvalsCount !== 1 ? "s" : ""}</div>
+            </>
+          ) : (
+            <>
+              <div className="kpi-value kpi-na">—</div>
+              <div className="kpi-label">Basic Flow Score</div>
+              <div className="kpi-sub">No data yet</div>
+            </>
+          )}
+        </div>
+        <div className="kpi-card">
+          {govRate !== null ? (
+            <>
+              <div className={`kpi-value ${rateClass(govRate)}`}>{govRate}%</div>
+              <div className="kpi-label">Governance Score</div>
+              <div className="kpi-sub">{govEvalsCount} eval{govEvalsCount !== 1 ? "s" : ""}</div>
+            </>
+          ) : (
+            <>
+              <div className="kpi-value kpi-na">—</div>
+              <div className="kpi-label">Governance Score</div>
+              <div className="kpi-sub">No data yet</div>
+            </>
+          )}
+        </div>
+      </div>
+
+      {bfRate !== null && (
+        <div className="kpi-section">
+          <h4 className="kpi-section-title">Basic Flow — Stage Performance</h4>
+          <div className="kpi-bars">
+            {BASIC_FLOW_STAGES.map((stage) => {
+              const d = bfStageMap[stage.id];
+              const pct = d ? Math.round((d.passed / d.total) * 100) : 0;
+              return (
+                <div key={stage.id} className="kpi-bar-row">
+                  <div className="kpi-bar-label">{stage.label}</div>
+                  <div className="kpi-bar-track">
+                    <div
+                      className={`kpi-bar-fill ${barClass(pct)}`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                  <div className="kpi-bar-stat">{d ? `${d.passed}/${d.total}` : "—"}</div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {govRate !== null && (
+        <div className="kpi-section">
+          <h4 className="kpi-section-title">Governance — Category Performance</h4>
+          <div className="kpi-bars">
+            {GOVERNANCE_CATEGORIES.map((cat) => {
+              const d = govCatMap[cat.id];
+              const pct = d ? Math.round((d.passed / d.total) * 100) : 0;
+              return (
+                <div key={cat.id} className="kpi-bar-row">
+                  <div className="kpi-bar-label">{cat.label}</div>
+                  <div className="kpi-bar-track">
+                    <div
+                      className={`kpi-bar-fill ${barClass(pct)}`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                  <div className="kpi-bar-stat">{d ? `${d.passed}/${d.total}` : "—"}</div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {Object.keys(tcMap).length > 0 && (
+        <div className="kpi-section">
+          <h4 className="kpi-section-title">Test Case Performance</h4>
+          <div className="kpi-bars">
+            {Object.entries(tcMap).map(([id, d]) => {
+              const pct = Math.round((d.passed / d.total) * 100);
+              return (
+                <div key={id} className="kpi-bar-row kpi-bar-row-tc">
+                  <div className="kpi-bar-label kpi-bar-label-tc">{d.description}</div>
+                  <div className="kpi-bar-track">
+                    <div
+                      className={`kpi-bar-fill ${barClass(pct)}`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                  <div className="kpi-bar-stat">{d.passed}/{d.total}</div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

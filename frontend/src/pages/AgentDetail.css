@@ -364,3 +364,133 @@
   font-size: 0.8em;
   color: #9ca3af;
 }
+
+/* Agent KPI Tab */
+.kpi-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.kpi-cards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+
+@media (max-width: 700px) {
+  .kpi-cards {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.kpi-card {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 18px 16px;
+  text-align: center;
+}
+
+.kpi-value {
+  font-size: 2em;
+  font-weight: 700;
+  line-height: 1.1;
+  margin-bottom: 6px;
+}
+
+.kpi-neutral { color: #374151; }
+.kpi-good    { color: #166534; }
+.kpi-warn    { color: #713f12; }
+.kpi-bad     { color: #991b1b; }
+.kpi-na      { color: #9ca3af; }
+
+.kpi-label {
+  font-size: 0.82em;
+  font-weight: 600;
+  color: #374151;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.kpi-sub {
+  font-size: 0.78em;
+  color: #9ca3af;
+  margin-top: 3px;
+}
+
+.kpi-section {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 18px 20px;
+}
+
+.kpi-section-title {
+  font-size: 0.9em;
+  font-weight: 600;
+  color: #374151;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin: 0 0 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #f3f4f6;
+}
+
+.kpi-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.kpi-bar-row {
+  display: grid;
+  grid-template-columns: 160px 1fr 52px;
+  align-items: center;
+  gap: 12px;
+}
+
+.kpi-bar-row-tc {
+  grid-template-columns: 1fr 180px 52px;
+}
+
+.kpi-bar-label {
+  font-size: 0.875em;
+  color: #374151;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kpi-bar-label-tc {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: unset;
+  line-height: 1.35;
+}
+
+.kpi-bar-track {
+  height: 10px;
+  background: #f3f4f6;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.kpi-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.4s ease;
+  min-width: 4px;
+}
+
+.bar-good { background: #22c55e; }
+.bar-warn { background: #f59e0b; }
+.bar-bad  { background: #ef4444; }
+
+.kpi-bar-stat {
+  font-size: 0.8em;
+  color: #6b7280;
+  text-align: right;
+  white-space: nowrap;
+}
