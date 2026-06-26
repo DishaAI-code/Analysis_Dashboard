@@ -77,6 +77,28 @@ function EvaluationResult() {
         ))}
       </div>
 
+      {evaluation.analyzerCheckResults && evaluation.analyzerCheckResults.length > 0 && (
+        <div className="results-table" style={{ marginTop: 24 }}>
+          <h3 style={{ marginBottom: 12 }}>Conversation Robustness Checks</h3>
+          <div className="table-header">
+            <span className="col-desc">Check</span>
+            <span className="col-status">Result</span>
+            <span className="col-reason">Reason</span>
+          </div>
+          {evaluation.analyzerCheckResults.map((r) => (
+            <EvaluationResultRow
+              key={r.id}
+              result={{
+                description: r.label,
+                criterion: r.criterion,
+                passed: r.passed,
+                reason: r.reason,
+              }}
+            />
+          ))}
+        </div>
+      )}
+
       <div className="transcript-section">
         <button
           className="prompt-toggle"

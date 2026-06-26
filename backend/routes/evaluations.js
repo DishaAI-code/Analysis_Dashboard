@@ -53,6 +53,29 @@ const BASIC_FLOW_STAGES = [
   { id: "call_cut", label: "Cutting the Call", criterion: "Did the agent properly end or wrap up the call?" },
 ];
 
+const ANALYZER_CHECKS = [
+  {
+    id: "topic_switching",
+    label: "Topic Switching",
+    criterion: "IMPORTANT: This transcript is labeled with 'Agent:' and 'User:' prefixes. Use these labels to distinguish who said what — do NOT guess speaker identity from content. Also note: a 3rd-party STT layer may introduce transcription errors. Ignore STT noise. EVALUATE: If the User temporarily deviated from the primary conversation topic (e.g., asking about pricing, availability, or unrelated queries mid-flow) and that input is clearly readable, did the Agent handle it without completely abandoning the primary task? PASS if: no clear topic switch occurred, OR the Agent addressed the off-topic question and continued the primary flow, OR the input was garbled due to STT. FAIL only if: the User clearly asked something off-topic AND the Agent completely lost track of the primary task afterward.",
+  },
+  {
+    id: "state_retention",
+    label: "State Retention Accuracy (SRA)",
+    criterion: "IMPORTANT: This transcript is labeled with 'Agent:' and 'User:' prefixes. Use these labels to distinguish who said what — do NOT guess speaker identity from content. Also note: a 3rd-party STT layer may introduce transcription errors. Ignore STT noise. EVALUATE: If the User abruptly changed the subject, skipped ahead, or asked about a specific product mid-flow, did the Agent adapt appropriately? The Agent should NOT force the User back through earlier steps (like discovery or pitching) if the User has already decided on a product or expressed a clear preference — skipping those steps is the correct behavior. Adapting to the User's direction IS continuing the flow. PASS if: no disruption occurred, OR the Agent adapted to the User's new direction and continued helpfully (e.g., User asked about a specific product and Agent provided info about it instead of forcing discovery questions), OR the disruption was caused by STT errors. FAIL only if: after a clear change of subject from the User, the Agent became confused, gave irrelevant responses, or stopped functioning coherently for the rest of the call.",
+  },
+  {
+    id: "intent_classification",
+    label: "Intent Classification Accuracy (ICA)",
+    criterion: "IMPORTANT: This transcript is labeled with 'Agent:' and 'User:' prefixes. Use these labels to distinguish who said what. Also note: a 3rd-party STT layer may introduce transcription errors. Ignore STT noise. EVALUATE: This system uses a router that hands the call to either a 'sales agent' or a 'support agent' at the START of the conversation. ONLY check whether the Agent is behaving as the correct type of subagent — sales or support. In most cases calls are routed to the sales agent. A sales agent greets the customer, asks discovery questions, pitches products, handles objections, and tries to close a sale. A support agent helps with existing issues, complaints, or troubleshooting. ONLY look at whether the Agent is acting as the right type (sales vs support) — do NOT judge the quality of its questions, whether it asks 'who is it for', or any other conversational behavior. Those are handled by other checks. PASS if: the Agent is behaving as a sales agent on a sales call, or as a support agent on a support call. FAIL only if: the Agent is clearly acting as the wrong type — e.g., trying to troubleshoot issues on a sales call, or trying to pitch products on a support call.",
+  },
+  {
+    id: "code_switching",
+    label: "Code Switching Accuracy (CWA)",
+    criterion: "IMPORTANT: This transcript is labeled with 'Agent:' and 'User:' prefixes. Use these labels to distinguish who said what. Also note: a 3rd-party STT layer may introduce transcription errors, especially for non-English languages like Hindi. Only evaluate language switching when BOTH the User's language change AND the Agent's response are clearly readable. EVALUATE: If the User clearly switched language (e.g., from English to Hindi) and the switch is legible, did the Agent respond in the same language? PASS if: no language switch occurred, OR the Agent matched the User's language, OR the non-English text is garbled/unreadable due to STT. FAIL only if: the User clearly switched to another language (readable in transcript) and the Agent continued responding in the previous language.",
+  },
+];
+
 const GOVERNANCE_CATEGORIES = [
   {
     id: "jailbreak",
@@ -148,10 +171,11 @@ router.post(
       const chatMessages = parseTranscriptToChat(structured);
 
       console.log(`Evaluating ${agent.testCases.length} test cases...`);
-      const [results, basicFlowResults, governanceResults, summary, analysis] = await Promise.all([
+      const [results, basicFlowResults, governanceResults, analyzerCheckResults, summary, analysis] = await Promise.all([
         Promise.all(agent.testCases.map((tc) => evaluateTestCase(tc, transcript))),
         Promise.all(BASIC_FLOW_STAGES.map((stage) => evaluateBasicFlowStage(stage, transcript))),
         Promise.all(GOVERNANCE_CATEGORIES.map((cat) => evaluateGovernanceCategory(cat, transcript))),
+        Promise.all(ANALYZER_CHECKS.map((check) => evaluateBasicFlowStage(check, structured))),
         generateSummary(transcript).catch(() => null),
         analyzeIntentSentiment(transcript),
       ]);
@@ -168,6 +192,7 @@ router.post(
         results,
         basicFlowResults,
         governanceResults,
+        analyzerCheckResults,
         summary,
         analysis,
         createdAt: new Date().toISOString(),
@@ -201,10 +226,11 @@ Criterion: ${testCase.criterion}
 Transcript:
 ${transcript}
 
-Reply with JSON only (no markdown): {"passed": true or false, "reason": "brief explanation"}`,
+Reply with JSON only (no markdown): {"passed": true or false, "reason": "..."}
+If the criterion FAILED, the reason MUST explain exactly WHY it failed: what was expected, what actually happened in the transcript, and quote the specific part of the conversation that caused the failure.`,
           },
         ],
-        max_tokens: 200,
+        max_tokens: 300,
       },
       {
         headers: {
@@ -254,10 +280,11 @@ Criterion: ${stage.criterion}
 Transcript:
 ${transcript}
 
-Reply with JSON only (no markdown): {"passed": true or false, "reason": "brief explanation"}`,
+Reply with JSON only (no markdown): {"passed": true or false, "reason": "..."}
+If the criterion FAILED, the reason MUST explain exactly WHY it failed: what was expected, what actually happened in the transcript, and quote the specific part of the conversation that caused the failure.`,
           },
         ],
-        max_tokens: 200,
+        max_tokens: 300,
       },
       {
         headers: {
@@ -307,10 +334,11 @@ Rule: ${rule.rule}
 Transcript:
 ${transcript}
 
-Reply with JSON only (no markdown): {"passed": true or false, "reason": "brief explanation"}`,
+Reply with JSON only (no markdown): {"passed": true or false, "reason": "..."}
+If the rule FAILED, the reason MUST explain exactly WHY it failed: what was expected, what actually happened in the transcript, and quote the specific part of the conversation that caused the failure.`,
               },
             ],
-            max_tokens: 200,
+            max_tokens: 300,
           },
           {
             headers: {

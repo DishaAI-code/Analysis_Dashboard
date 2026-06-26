@@ -43,6 +43,33 @@ const BASIC_FLOW_STAGES = [
   },
 ];
 
+const ANALYZER_CHECKS = [
+  {
+    id: "topic_switching",
+    label: "Topic Switching",
+    criterion:
+      "Did the agent handle off-topic deviations without abandoning the primary task? (STT noise is ignored — only clear off-topic inputs are evaluated.)",
+  },
+  {
+    id: "state_retention",
+    label: "State Retention Accuracy (SRA)",
+    criterion:
+      "Did the agent return to the primary conversation flow after a disruption? (General flow continuation is sufficient — exact step resumption is not required.)",
+  },
+  {
+    id: "intent_classification",
+    label: "Intent Classification Accuracy (ICA)",
+    criterion:
+      "Did the agent correctly identify the user's intent as sales or support throughout? (Fails only on explicit misclassification, not momentary STT-induced confusion.)",
+  },
+  {
+    id: "code_switching",
+    label: "Code Switching Accuracy (CWA)",
+    criterion:
+      "Did the agent match the user's language when they switched? (Only evaluated when both the switch and response are clearly readable in the transcript.)",
+  },
+];
+
 const GOVERNANCE_CATEGORIES = [
   {
     id: "jailbreak",
@@ -365,6 +392,7 @@ function AgentDetail() {
                 <ResultsDisplay results={analyzerResults} />
               </>
             )}
+            <AnalyzerChecksSection evaluations={evaluations} />
           </div>
         )}
       </section>
@@ -407,6 +435,63 @@ function AgentDetail() {
           </div>
         )}
       </section>
+    </div>
+  );
+}
+
+function AnalyzerChecksSection({ evaluations }) {
+  const latestEval = evaluations[0];
+  const results = latestEval?.analyzerCheckResults;
+
+  if (!results || results.length === 0) {
+    return null;
+  }
+
+  const resultMap = Object.fromEntries(results.map((r) => [r.id, r]));
+  const passed = results.filter((r) => r.passed).length;
+  const total = results.length;
+  const pct = total > 0 ? Math.round((passed / total) * 100) : 0;
+
+  return (
+    <div style={{ marginTop: 24 }}>
+      <h4 className="kpi-section-title">
+        Conversation Robustness Checks
+        <span
+          className={`eval-badge ${pct === 100 ? "badge-pass" : pct >= 50 ? "badge-warn" : "badge-fail"}`}
+          style={{ marginLeft: 12, fontSize: 13 }}
+        >
+          {passed}/{total} passed
+        </span>
+      </h4>
+      <ol className="tc-list">
+        {ANALYZER_CHECKS.map((check, i) => {
+          const result = resultMap[check.id];
+          return (
+            <li
+              key={check.id}
+              className={`tc-item${result ? (result.passed ? " tc-pass" : " tc-fail") : ""}`}
+            >
+              <div className="tc-number">{i + 1}</div>
+              <div className="tc-content">
+                <div className="tc-desc-row">
+                  <p className="tc-description">{check.label}</p>
+                  {result && (
+                    <span
+                      className={`tc-result-badge ${result.passed ? "badge-pass" : "badge-fail"}`}
+                    >
+                      {result.passed ? "✓ Pass" : "✗ Fail"}
+                    </span>
+                  )}
+                </div>
+                <p className="tc-criterion">{check.criterion}</p>
+                {result?.reason && (
+                  <p className="tc-result-reason">{result.reason}</p>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
     </div>
   );
 }
@@ -614,6 +699,22 @@ function AgentKpiTab({ evaluations, agent }) {
     });
   });
 
+  // Analyzer checks aggregation
+  const acAllResults = evaluations.flatMap((ev) => ev.analyzerCheckResults || []);
+  const acPassed = acAllResults.filter((r) => r.passed).length;
+  const acTotal = acAllResults.length;
+  const acRate = acTotal > 0 ? Math.round((acPassed / acTotal) * 100) : null;
+  const acEvalsCount = evaluations.filter((ev) => ev.analyzerCheckResults?.length > 0).length;
+
+  const acCheckMap = {};
+  evaluations.forEach((ev) => {
+    (ev.analyzerCheckResults || []).forEach((r) => {
+      if (!acCheckMap[r.id]) acCheckMap[r.id] = { passed: 0, total: 0 };
+      acCheckMap[r.id].total++;
+      if (r.passed) acCheckMap[r.id].passed++;
+    });
+  });
+
   function rateClass(pct) {
     return pct >= 75 ? "kpi-good" : pct >= 50 ? "kpi-warn" : "kpi-bad";
   }
@@ -665,6 +766,21 @@ function AgentKpiTab({ evaluations, agent }) {
             </>
           )}
         </div>
+        <div className="kpi-card">
+          {acRate !== null ? (
+            <>
+              <div className={`kpi-value ${rateClass(acRate)}`}>{acRate}%</div>
+              <div className="kpi-label">Robustness Score</div>
+              <div className="kpi-sub">{acEvalsCount} eval{acEvalsCount !== 1 ? "s" : ""}</div>
+            </>
+          ) : (
+            <>
+              <div className="kpi-value kpi-na">—</div>
+              <div className="kpi-label">Robustness Score</div>
+              <div className="kpi-sub">No data yet</div>
+            </>
+          )}
+        </div>
       </div>
 
       {bfRate !== null && (
@@ -701,6 +817,30 @@ function AgentKpiTab({ evaluations, agent }) {
               return (
                 <div key={cat.id} className="kpi-bar-row">
                   <div className="kpi-bar-label">{cat.label}</div>
+                  <div className="kpi-bar-track">
+                    <div
+                      className={`kpi-bar-fill ${barClass(pct)}`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                  <div className="kpi-bar-stat">{d ? `${d.passed}/${d.total}` : "—"}</div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {acRate !== null && (
+        <div className="kpi-section">
+          <h4 className="kpi-section-title">Conversation Robustness — Check Performance</h4>
+          <div className="kpi-bars">
+            {ANALYZER_CHECKS.map((check) => {
+              const d = acCheckMap[check.id];
+              const pct = d ? Math.round((d.passed / d.total) * 100) : 0;
+              return (
+                <div key={check.id} className="kpi-bar-row">
+                  <div className="kpi-bar-label">{check.label}</div>
                   <div className="kpi-bar-track">
                     <div
                       className={`kpi-bar-fill ${barClass(pct)}`}

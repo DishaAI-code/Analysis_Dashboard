@@ -39,11 +39,13 @@ async function structureTranscriptWithSpeakers(transcript) {
         messages: [
           {
             role: "user",
-            content: `Please format the following conversation by identifying different speakers and labeling them as "Speaker 1:", "Speaker 2:", etc. on new lines before each speaker's turn. Preserve the exact words spoken. Format it exactly like this example:
+            content: `This is a conversation between an AI voice agent and a customer. The AI agent is the one who greets first, asks discovery questions, pitches products/services, and drives the conversation flow. The customer is the one responding to questions, asking about pricing, or making requests.
 
-Speaker 1: [their text]
-Speaker 2: [their text]
-Speaker 1: [their text]
+Label the AI agent as "Agent:" and the customer as "User:" on new lines before each speaker's turn. Preserve the exact words spoken. Format it exactly like this example:
+
+Agent: [their text]
+User: [their text]
+Agent: [their text]
 
 Conversation to format:
 ${transcript}`,
@@ -73,7 +75,7 @@ function parseTranscriptToChat(transcript) {
 
   for (const line of lines) {
     const speakerMatch = line.match(
-      /^(Speaker\s+\d+|Speaker\s*\d+|[^:]+?):\s*(.+)$/i,
+      /^(Agent|User|Speaker\s+\d+|Speaker\s*\d+|[^:]+?):\s*(.+)$/i,
     );
 
     if (speakerMatch) {
